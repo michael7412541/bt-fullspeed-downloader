@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BT 全速下載器 — aria2 Turbo</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131926;
+      --surface-2: #1a2234;
+      --border: #27324a;
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #16223b 0%, var(--bg) 50%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.dl { color: var(--primary); }
+    .stat-value.ul { color: var(--success); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .add-grid {
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .add-grid { grid-template-columns: 1fr; }
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 12px;
+      font-size: 0.9rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus, input:focus {
+      border-color: var(--primary);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .dropzone.dragover, .dropzone:hover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--text);
+    }
+
+    .add-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--primary);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: #0b0f17;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .task-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .task-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .task-name {
+      font-weight: 600;
+      font-size: 0.96rem;
+      word-break: break-all;
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .badge-active { background: rgba(56, 189, 248, 0.16); color: var(--primary); }
+    .badge-waiting { background: rgba(139, 155, 180, 0.18); color: var(--muted); }
+    .badge-paused { background: rgba(251, 191, 36, 0.16); color: var(--warning); }
+    .badge-complete { background: rgba(52, 211, 153, 0.16); color: var(--success); }
+    .badge-error { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
+
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0f1522;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #34d399);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .task-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .task-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <h1>BT 全速下載器</h1>
+          <p>aria2 極速引擎 • DHT / PEX / 自動 Tracker 加速</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnUpdateTrackers" class="btn-secondary">
+          🚀 更新極速 Trackers (<span id="trackerCount">0</span>)
+        </button>
+        <button id="btnOpenSettings" class="btn-secondary">⚙️ 引擎設定</button>
+      </div>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">總下載速度</div>
+        <div id="globalDl" class="stat-value dl">0 B/s</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">總上傳速度</div>
+        <div id="globalUl" class="stat-value ul">0 B/s</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">進行中任務</div>
+        <div id="globalActive" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">等待 / 已完成</div>
+        <div id="globalOther" class="stat-value">0 / 0</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="add-grid">
+        <textarea
+          id="magnetInput"
+          placeholder="貼上磁力連結 (magnet:?xt=...) 或一般下載網址，支援多行批次貼上..."
+        ></textarea>
+        <div id="dropzone" class="dropzone">
+          <input id="torrentFile" type="file" accept=".torrent" hidden />
+          <div style="font-size: 1.5rem; margin-bottom: 4px;">📁</div>
+          <div>點擊選擇或拖曳 <strong>.torrent</strong> 檔案至此</div>
+        </div>
+      </div>
+      <div class="add-footer">
+        <span class="hint">已啟用 16 執行緒分塊、DHT 節點與不限速模式</span>
+        <button id="btnAddMagnet" class="btn-primary">⚡ 開始全速下載</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <div class="tabs">
+          <button class="tab active" data-filter="all">全部任務</button>
+          <button class="tab" data-filter="active">下載中</button>
+          <button class="tab" data-filter="complete">已完成</button>
+        </div>
+        <span id="trackerInfo" class="hint"></span>
+      </div>
+      <div id="taskList" class="task-list">
+        <div class="empty-state">目前沒有下載任務，貼上磁力連結或拖曳 .torrent 開始下載！</div>
+      </div>
+    </section>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>⚙️ 引擎與全速設定</h2>
+      <div class="form-group">
+        <label>下載儲存目錄</label>
+        <input id="cfgDir" type="text" />
+      </div>
+      <div class="form-group">
+        <label>最大同時下載任務數</label>
+        <input id="cfgConcurrent" type="number" min="1" max="50" />
+      </div>
+      <div class="form-group">
+        <label>總下載限速（0 = 不限速全速，例如 10M）</label>
+        <input id="cfgDlLimit" type="text" />
+      </div>
+      <div class="form-group">
+        <label>總上傳限速（0 = 不限速，例如 2M）</label>
+        <input id="cfgUlLimit" type="text" />
+      </div>
+      <div class="form-group">
+        <label>單任務最大 Peer 連線數（0 = 不限制）</label>
+        <input id="cfgMaxPeers" type="number" min="0" />
+      </div>
+      <div class="form-group">
+        <label>下載完成後做種時間（分鐘，0 = 下載完即停止做種）</label>
+        <input id="cfgSeedTime" type="number" min="0" />
+      </div>
+      <div class="modal-footer">
+        <button id="btnCloseSettings" class="btn-secondary">取消</button>
+        <button id="btnSaveSettings" class="btn-primary">儲存並套用</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let currentFilter = "all";
+    let lastTasks = [];
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return "0 B";
+      const units = ["B", "KB", "MB", "GB", "TB"];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + " " + units[i];
+    }
+
+    function formatSpeed(bytesPerSec) {
+      return formatBytes(bytesPerSec) + "/s";
+    }
+
+    function formatEta(seconds) {
+      if (seconds == null || !isFinite(seconds)) return "--";
+      if (seconds < 60) return `${seconds}秒`;
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      if (m < 60) return `${m}分${s}秒`;
+      const h = Math.floor(m / 60);
+      return `${h}時${m % 60}分`;
+    }
+
+    const STATUS_MAP = {
+      active: { text: "下載中", cls: "badge-active" },
+      waiting: { text: "等待中", cls: "badge-waiting" },
+      paused: { text: "已暫停", cls: "badge-paused" },
+      complete: { text: "已完成", cls: "badge-complete" },
+      error: { text: "錯誤", cls: "badge-error" },
+      removed: { text: "已移除", cls: "badge-waiting" },
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTasks(tasks) {
+      const list = document.getElementById("taskList");
+      const filtered = tasks.filter((t) => {
+        if (currentFilter === "active") return t.status === "active" || t.status === "waiting" || t.status === "paused";
+        if (currentFilter === "complete") return t.status === "complete";
+        return true;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty-state">此分類目前沒有任務。</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map((t) => {
+          const st = STATUS_MAP[t.status] || { text: t.status, cls: "badge-waiting" };
+          const canPause = t.status === "active" || t.status === "waiting";
+          const canResume = t.status === "paused";
+          const errHtml = t.errorMessage
+            ? `<div style="color: var(--danger); font-size: 0.78rem; margin-bottom: 6px;">錯誤：${escapeHtml(t.errorMessage)}</div>`
+            : "";
+
+          return `
+            <div class="task-item">
+              <div class="task-top">
+                <div class="task-name">${escapeHtml(t.name)}</div>
+                <div class="badges">
+                  ${t.isBt ? '<span class="badge badge-waiting">BT</span>' : ""}
+                  <span class="badge ${st.cls}">${st.text}</span>
+                </div>
+              </div>
+              ${errHtml}
+              <div class="progress-wrap">
+                <div class="progress-bar" style="width: ${t.progress}%"></div>
+              </div>
+              <div class="task-meta">
+                <div class="task-metrics">
+                  <span>進度: <strong>${t.progress}%</strong> (${formatBytes(t.completedLength)} / ${formatBytes(t.totalLength)})</span>
+                  <span style="color: var(--primary);">↓ ${formatSpeed(t.downloadSpeed)}</span>
+                  <span style="color: var(--success);">↑ ${formatSpeed(t.uploadSpeed)}</span>
+                  ${t.isBt ? `<span>連線/種子: ${t.connections} / ${t.numSeeders}</span>` : ""}
+                  <span>剩餘: ${formatEta(t.etaSeconds)}</span>
+                </div>
+                <div class="task-actions">
+                  ${canPause ? `<button class="btn-secondary btn-sm" onclick="taskAction('pause', '${t.gid}')">暫停</button>` : ""}
+                  ${canResume ? `<button class="btn-primary btn-sm" onclick="taskAction('resume', '${t.gid}')">繼續</button>` : ""}
+                  <button class="btn-danger btn-sm" onclick="taskAction('remove', '${t.gid}', '${t.status}')">刪除</button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        if (!data.ok) return;
+
+        document.getElementById("globalDl").textContent = formatSpeed(data.global.downloadSpeed);
+        document.getElementById("globalUl").textContent = formatSpeed(data.global.uploadSpeed);
+        document.getElementById("globalActive").textContent = data.global.numActive;
+        document.getElementById("globalOther").textContent = `${data.global.numWaiting} / ${data.global.numStopped}`;
+        document.getElementById("trackerCount").textContent = data.trackerCount || 0;
+        document.getElementById("trackerInfo").textContent = data.trackersUpdatedAt
+          ? `Trackers 上次更新：${data.trackersUpdatedAt}`
+          : "提示：建議先點擊右上方「更新極速 Trackers」";
+
+        lastTasks = data.tasks || [];
+        renderTasks(lastTasks);
+      } catch (e) {
+        // Ignore transient polling errors
+      }
+    }
+
+    async function taskAction(action, gid, status = "") {
+      const res = await fetch(`/api/task/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gid, status }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast("操作失敗：" + (data.error || "未知錯誤"));
+      } else {
+        fetchStatus();
+      }
+    }
+
+    async function addMagnet() {
+      const input = document.getElementById("magnetInput");
+      const uris = input.value
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!uris.length) {
+        showToast("請先輸入磁力連結或下載網址");
+        return;
+      }
+
+      const res = await fetch("/api/add-magnet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uris }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        input.value = "";
+        showToast(`已新增 ${data.gids.length} 個下載任務！`);
+        fetchStatus();
+      } else {
+        showToast("新增失敗：" + data.error);
+      }
+    }
+
+    function uploadTorrentFile(file) {
+      if (!file || !file.name.endsWith(".torrent")) {
+        showToast("請選擇 .torrent 檔案");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const bytes = new Uint8Array(reader.result);
+        let binary = "";
+        for (let i = 0; i < bytes.byteLength; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        const b64 = btoa(binary);
+        const res = await fetch("/api/add-torrent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ torrent: b64 }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`已加入種子：${file.name}`);
+          fetchStatus();
+        } else {
+          showToast("加入種子失敗：" + data.error);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById("btnAddMagnet").addEventListener("click", addMagnet);
+
+    const dropzone = document.getElementById("dropzone");
+    const torrentInput = document.getElementById("torrentFile");
+    dropzone.addEventListener("click", () => torrentInput.click());
+    torrentInput.addEventListener("change", (e) => {
+      if (e.target.files[0]) uploadTorrentFile(e.target.files[0]);
+      e.target.value = "";
+    });
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) uploadTorrentFile(e.dataTransfer.files[0]);
+    });
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderTasks(lastTasks);
+      });
+    });
+
+    document.getElementById("btnUpdateTrackers").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      showToast("正在抓取最新高速 Tracker 清單...");
+      try {
+        const res = await fetch("/api/trackers/update", { method: "POST", body: "{}" });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`已更新 ${data.count} 個高速 Trackers 並即時套用！`);
+          fetchStatus();
+        } else {
+          showToast("更新失敗：" + data.error);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    const modal = document.getElementById("settingsModal");
+    document.getElementById("btnOpenSettings").addEventListener("click", async () => {
+      const res = await fetch("/api/config");
+      const data = await res.json();
+      if (data.ok) {
+        const c = data.config;
+        document.getElementById("cfgDir").value = c.download_dir || "";
+        document.getElementById("cfgConcurrent").value = c.max_concurrent_downloads ?? 10;
+        document.getElementById("cfgDlLimit").value = c.max_overall_download_limit ?? "0";
+        document.getElementById("cfgUlLimit").value = c.max_overall_upload_limit ?? "0";
+        document.getElementById("cfgMaxPeers").value = c.bt_max_peers ?? 0;
+        document.getElementById("cfgSeedTime").value = c.seed_time ?? 0;
+      }
+      modal.classList.add("open");
+    });
+
+    document.getElementById("btnCloseSettings").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    document.getElementById("btnSaveSettings").addEventListener("click", async () => {
+      const payload = {
+        download_dir: document.getElementById("cfgDir").value,
+        max_concurrent_downloads: Number(document.getElementById("cfgConcurrent").value),
+        max_overall_download_limit: document.getElementById("cfgDlLimit").value,
+        max_overall_upload_limit: document.getElementById("cfgUlLimit").value,
+        bt_max_peers: Number(document.getElementById("cfgMaxPeers").value),
+        seed_time: Number(document.getElementById("cfgSeedTime").value),
+      };
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        modal.classList.remove("open");
+        showToast("設定已儲存並即時套用！");
+      } else {
+        showToast("儲存失敗：" + data.error);
+      }
+    });
+
+    fetchStatus();
+    setInterval(fetchStatus, 1000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+config.json
+aria2.conf
+aria2.session
+downloads/
+bin/
+.DS_Store
